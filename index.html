@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emelt_Töri_A világháborúk kora_ÉVSZÁMOK</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .card-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            text-align: center;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #f8fafc;
+            border: 2px solid #4f46e5;
+            overflow-y: auto;
+        }
+        .card-front {
+            background-color: #ffffff;
+            border: 2px solid #e2e8f0;
+        }
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans text-slate-900">
+
+    <div id="app" class="max-w-2xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-2">Emelt_Töri_A világháborúk kora_ÉVSZÁMOK</h1>
+            
+            <div class="flex justify-center gap-4 mt-6">
+                <button onclick="changeView('learning')" id="btn-learning" class="px-6 py-2 rounded-lg font-medium transition bg-indigo-600 text-white shadow-md">Tanulás</button>
+                <button onclick="changeView('quiz')" id="btn-quiz" class="px-6 py-2 rounded-lg font-medium transition bg-white text-indigo-600 border border-indigo-600 hover:bg-indigo-50">Kvíz</button>
+            </div>
+        </header>
+
+        <!-- Learning Mode -->
+        <div id="learning-view" class="block">
+            <div class="mb-4 flex justify-between items-center text-sm font-medium text-slate-500">
+                <span id="card-counter">1 / 0</span>
+                <span>Kattints a kártyára a magyarázatért!</span>
+            </div>
+            
+            <div class="relative h-80 w-full perspective-1000">
+                <div id="flashcard" class="card-inner w-full h-full relative" onclick="flipCard()">
+                    <div class="card-front">
+                        <h2 id="card-date" class="text-4xl font-bold text-slate-800 mb-4"></h2>
+                        <p id="card-event-name" class="text-xl font-medium text-slate-600"></p>
+                    </div>
+                    <div class="card-back">
+                        <h3 id="card-back-title" class="text-lg font-bold text-indigo-700 mb-3 border-bottom pb-2"></h3>
+                        <p id="card-description" class="text-base text-slate-700 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button onclick="prevCard()" class="p-3 rounded-full bg-white border border-slate-200 hover:bg-slate-50 transition shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <button onclick="shuffleData()" class="px-6 py-2 bg-slate-200 rounded-lg font-medium hover:bg-slate-300 transition">Keverés</button>
+                <button onclick="nextCard()" class="p-3 rounded-full bg-white border border-slate-200 hover:bg-slate-50 transition shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Mode -->
+        <div id="quiz-view" class="hidden">
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-slate-100">
+                <div class="flex justify-between mb-6">
+                    <span id="quiz-progress" class="text-sm font-bold text-indigo-600 uppercase tracking-wider">Kérdés: 1/15</span>
+                    <span id="quiz-score" class="text-sm font-bold text-green-600 uppercase tracking-wider">Pont: 0</span>
+                </div>
+                
+                <p class="text-xs font-bold text-slate-400 uppercase mb-1">Mikor történt?</p>
+                <h3 id="quiz-question" class="text-lg font-bold text-slate-800 mb-2 leading-tight"></h3>
+                <p id="quiz-desc-hint" class="text-sm text-slate-600 mb-6 italic border-l-4 border-indigo-200 pl-3"></p>
+                
+                <div id="quiz-options" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+
+                <div id="quiz-feedback" class="mt-6 hidden p-4 rounded-xl text-center font-bold"></div>
+                
+                <button id="next-quiz-btn" onclick="generateQuestion()" class="mt-6 w-full py-3 bg-indigo-600 text-white rounded-xl font-bold shadow-lg hidden">Következő kérdés</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-view" class="hidden text-center">
+            <div class="bg-white p-8 rounded-2xl shadow-xl">
+                <h2 class="text-4xl font-black text-indigo-700 mb-4">Eredmény</h2>
+                <p id="final-score-text" class="text-xl text-slate-600 mb-8"></p>
+                <button onclick="resetQuiz()" class="px-8 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg">Újrakezdés</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const historyData = [
+            { date: "1917", event: "Bolsevik hatalomátvétel", desc: "Oroszországban Lenin vezetésével a kommunisták (bolsevikok) erőszakkal átvették a hatalmat, megteremtve az első szovjet típusú rendszert." },
+            { date: "1922", event: "A Szovjetunió létrejötte", desc: "Az orosz polgárháború után hivatalosan is megalakult a Szovjet Szocialista Köztársaságok Szövetsége, a világ első kommunista nagyhatalma." },
+            { date: "1933", event: "Náci hatalomátvétel", desc: "Adolf Hitlert német kancellárrá nevezték ki, amivel megkezdődött a totális náci diktatúra kiépítése és a fegyverkezés." },
+            { date: "1938", event: "Anschluss és a müncheni konferencia", desc: "Németország bekebelezte Ausztriát (Anschluss), majd a nagyhatalmak Münchenben átengedték Hitlernek Csehszlovákia németlakta területeit." },
+            { date: "1938", event: "Az első zsidótörvény", desc: "Magyarországon korlátozták a zsidó vallásúak arányát bizonyos értelmiségi pályákon (max. 20%), megkezdve a jogfosztást." },
+            { date: "1938", event: "Az első bécsi döntés", desc: "Német-olasz döntőbíráskodás, amelynek köszönhetően Magyarország visszakapta Csehszlovákiától a Felvidék magyarlakta déli részét." },
+            { date: "1939", event: "A második zsidótörvény", desc: "Ez a törvény már faji alapon határozta meg, ki számít zsidónak, és tovább szűkítette megélhetési lehetőségeiket (max. 6%)." },
+            { date: "1939", event: "Kárpátalja visszacsatolása", desc: "Csehszlovákia szétesésekor a magyar honvédség visszafoglalta Kárpátalját, ezzel létrejött a közös magyar-lengyel határ." },
+            { date: "1940", event: "A második bécsi döntés", desc: "Újabb tengelyhatalmi döntés, amellyel Magyarország visszakapta Romániától Észak-Erdélyt és a Székelyföldet." },
+            { date: "1941", event: "A harmadik zsidótörvény", desc: "Ez a törvény faji alapon teljesen megtiltotta a zsidók és nem zsidók közötti házasságot és nemi érintkezést." },
+            { date: "1918. október 31.", event: "Őszirózsás forradalom", desc: "Polgári demokratikus forradalom Magyarországon, amelynek végén Károlyi Mihály kormánya kikiáltotta a függetlenséget és a népköztársaságot." },
+            { date: "1920. június 4.", event: "Trianoni békediktátum", desc: "Az I. világháborút lezáró békeszerződés, amelyben Magyarország elveszítette területének kétharmadát és lakosságának több mint felét." },
+            { date: "1939. szeptember 1.", event: "Lengyelország lerohanása", desc: "Németország megtámadta Lengyelországot, amivel hivatalosan is kezdetét vette a második világháború Európában." },
+            { date: "1941. április", event: "Jugoszlávia megtámadása", desc: "Németország lerohanta Jugoszláviát; Magyarország a Délvidék egy részének visszaszerzése érdekében csatlakozott a hadművelethez. Teleki Pál öngyilkosságot követ el." },
+            { date: "1941. június 22.", event: "A Szovjetunió megtámadása", desc: "Hitler elindította a „Barbarossa-tervet”, a Szovjetunió elleni villámháborús offenzívát, megnyitva a keleti frontot." },
+            { date: "1941. június 27.", event: "Hadiállapot deklarálása", desc: "Kassa bombázása után Magyarország bejelentette a hadiállapot beálltát a Szovjetunióval, ezzel beléptünk a háborúba." },
+            { date: "1941. december 7.", event: "Pearl Harbor bombázása", desc: "Japán váratlanul megtámadta az USA haditengerészeti bázisát, ami miatt az Egyesült Államok belépett a háborúba." },
+            { date: "1944. március 19.", event: "Magyarország német megszállása", desc: "Mivel Hitler tartott Magyarország kilépésétől, a német csapatok megszállták az országot." },
+            { date: "1944. október 15.", event: "A kiugrási kísérlet", desc: "Horthy Miklós sikertelen kísérlete a háborúból való kilépésre; a németek elrabolták a fiát, lemondatták, és a nyilasokat segítették hatalomra." },
+            { date: "1945. április", event: "A háború vége Magyarországon", desc: "A szovjet Vörös Hadsereg kiverte az utolsó német egységeket is az ország területéről, ezzel Magyarországon véget értek a harcok." },
+            { date: "1914–1918", event: "Az első világháború", desc: "Globális katonai konfliktus a központi hatalmak és az antant között, amely a korábbi világrend összeomlásához vezetett." },
+            { date: "1919. március–augusztus", event: "Tanácsköztársaság", desc: "Kommunista diktatúra Magyarországon (a „vörösterror” időszaka), amely radikális államosításokkal és erőszakkal próbált berendezkedni." },
+            { date: "1920–1944", event: "A Horthy-rendszer", desc: "Horthy Miklós kormányzó nevével fémjelzett korszak, melyet a konzervatív politika és a trianoni határok megváltoztatására való törekvés jellemzett." },
+            { date: "1921–1931", event: "Bethlen István miniszterelnöksége", desc: "A „konszolidáció” évtizede, amikor Bethlen gazdaságilag és politikailag is stabilizálta a Trianon utáni Magyarországot." },
+            { date: "1939–1945", event: "A második világháború", desc: "Az emberiség eddigi legnagyobb fegyveres konfliktusa, amely a náci Németország és Japán teljes vereségével végződött." },
+            { date: "1915", event: "Gorlicei áttörés", desc: "A központi hatalmak sikeres támadása a keleti fronton, amivel sikerült visszaszorítani az orosz csapatokat és stabilizálni a frontot." },
+            { date: "1916", event: "Románia belépése", desc: "Románia az antant oldalán támadta meg Magyarországot Erdély megszerzéséért, de a központi hatalmak gyorsan visszaverték őket." },
+            { date: "1916", event: "Verduni „vérszivattyú”", desc: "Az I. világháború egyik leghosszabb és legbrutálisabb csatája a nyugati fronton, amely az értelmetlen pusztítás jelképévé vált." },
+            { date: "1917", event: "Az USA belépése", desc: "Németország korlátlan tengeralattjáró-háborúja miatt az Egyesült Államok hadba lépett az antant oldalán, ami eldöntötte a háború kimenetelét." },
+            { date: "1919", event: "Versailles-i béke", desc: "A győztesek diktálta békeszerződés Németországgal, amely megalázó feltételeivel magában hordozta a következő világháború csíráit." },
+            { date: "1920", event: "Varsói csata", desc: "A lengyelek megállították a nyugat felé terjeszkedő Vörös Hadsereget, megmentve ezzel Közép-Európát a korai bolsevizmustól." },
+            { date: "1921", event: "Habsburg-ház trónfosztása", desc: "Az antant nyomására törvénybe iktatták, hogy a Habsburgok nem térhetnek vissza a magyar trónra (IV. Károly puccskísérletei után)." },
+            { date: "1921", event: "Soproni népszavazás", desc: "Az egyetlen jelentős területmódosítás Trianon után: Sopron és környéke szavazással dönthetett, hogy Ausztria helyett Magyarországhoz tartozzon." },
+            { date: "1929", event: "Gazdasági világválság kezdete", desc: "A New York-i tőzsdekrachhal induló válság, amely globális munkanélküliséget okozott és segítette a szélsőséges pártok előretörését." },
+            { date: "1936", event: "Berlin–Róma-tengely", desc: "Szövetségi megállapodás a náci Németország és a fasiszta Olaszország között, amely a későbbi tengelyhatalmak alapja lett." },
+            { date: "1938", event: "Eviani konferencia", desc: "Nemzetközi tanácskozás a zsidó menekültek sorsáról, ahol a résztvevő országok többsége elutasította a menekültek befogadását." },
+            { date: "1940", event: "Angliai csata", desc: "Hatalmas légiháború a német Luftwaffe és a brit RAF között; ez volt Hitler első komoly kudarca a II. világháborúban." },
+            { date: "1941", event: "Romániai holokauszt kezdete", desc: "A román állam brutális pogromokba és deportálásokba kezdett a saját területén élő zsidó lakosság ellen." },
+            { date: "1942", event: "Wannsee-konferencia", desc: "Náci vezetők titkos értekezlete, ahol kidolgozták az európai zsidóság szisztematikus és iparszerű kiirtásának („végső megoldás”) tervét." },
+            { date: "1942", event: "El-Alamein és Midway", desc: "Két sorsfordító csata: Afrikában a britek, a Csendes-óceánon az amerikaiak állították meg a tengelyhatalmak előretörését." },
+            { date: "1942", event: "Újvidéki mészárlás", desc: "Magyar katonai egységek partizánvadászat címén több ezer szerb és zsidó civilt gyilkoltak le a Délvidéken." },
+            { date: "1943", event: "Teheráni csúcstalálkozó", desc: "Sztálin, Roosevelt és Churchill első találkozója, ahol döntöttek a második front megnyitásáról Franciaországban." },
+            { date: "1945", event: "Jaltai és potsdami konf.", desc: "A győztes nagyhatalmak megállapodtak Németország megszállási övezeteiről és Európa háború utáni felosztásáról." },
+            { date: "1914. június 28.", event: "Szarajevói merénylet", desc: "Gavrilo Princip szerb nacionalista meggyilkolta az osztrák-magyar trónörököst, ami közvetlen ürügyet szolgáltatott a világháborúhoz." },
+            { date: "1914. július 28.", event: "Az I. világháború kirobbanása", desc: "Az Osztrák–Magyar Monarchia hadat üzent Szerbiának, amivel a szövetségi rendszerek miatt láncreakció-szerűen hadba lépett egész Európa." },
+            { date: "1918. november 3.", event: "Padovai fegyverszünet", desc: "Az Osztrák–Magyar Monarchia aláírta a feltétel nélküli fegyverszünetet az antanttal, ezzel számára véget értek a harcok." },
+            { date: "1943. január", event: "Vereség a Donnál", desc: "A 2. magyar hadsereg megsemmisítő vereséget szenvedett az orosz fronton; ez volt a magyar hadtörténet egyik legnagyobb katasztrófája." },
+            { date: "1943. február", event: "Sztálingrádi csata vége", desc: "A német 6. hadsereg megadta magát, ami a II. világháború döntő fordulatát jelentette: Németország elveszítette a kezdeményezést." },
+            { date: "1944. május", event: "Magyar deportálások kezdete", desc: "A német megszállás után megkezdődött a vidéki zsidóság tömeges elszállítása Auschwitzba (Sztójay-kormány közreműködésével)." },
+            { date: "1944. június 6.", event: "Partraszállás Normandiában", desc: "A „D-nap”: a szövetségesek partra szálltak Franciaországban, megnyitva a második frontot Európában." },
+            { date: "1944. július", event: "Deportálások leállítása", desc: "Horthy Miklós a nemzetközi tiltakozások és a romló hadi helyzet hatására leállíttatta a budapesti zsidóság elszállítását." },
+            { date: "1944. augusztus", event: "Románia átállása", desc: "Románia kilépett a német szövetségből és átállt a Szovjetunió oldalára, ezzel összeomlott a déli front." },
+            { date: "1944. szeptember", event: "Tordai csata", desc: "Az utolsó sikeres magyar honvédő művelet, ahol ideiglenesen sikerült megállítani a szovjet és román csapatok előretörését." },
+            { date: "1945. május 9.", event: "Az európai háború vége", desc: "Németország feltétel nélküli megadása után Európában elhallgattak a fegyverek." },
+            { date: "1945. augusztus 6.", event: "Atombomba Hirosima ellen", desc: "Az USA bevetette az első atomfegyvert, ami elképesztő pusztítást végzett és kényszerítő erővel hatott a japán vezetésre." },
+            { date: "1945. szeptember 2.", event: "Japán kapitulál", desc: "A Missouri csatahajón aláírták a fegyverszünetet, ezzel hivatalosan is véget ért a második világháború." },
+            { date: "1915–1917", event: "Isonzói csaták", desc: "Felőrlő állóháború az olasz fronton, ahol 12 véres csatában küzdöttek meg a felek, köztük rengeteg magyar katonával." },
+            { date: "1939–1940", event: "Szovjet–finn téli háború", desc: "Sztálin megtámadta Finnországot, de a finnek hősiesen ellenálltak; végül területvesztéssel, de megőrizték függetlenségüket." },
+            { date: "1944 dec.–1945 feb.", event: "Budapest ostroma", desc: "A háború egyik leghosszabb és legvéresebb városostroma, amelyben a főváros épületei és hídjai szinte teljesen elpusztultak." },
+            { date: "1944–1945", event: "Magyarellenes atrocitások", desc: "A bevonuló jugoszláv partizánok és szovjet csapatok tömeges gyilkosságokat és erőszakot követtek el a magyar civil lakosság ellen (pl. Délvidék)." }
+        ];
+
+        let currentCardIndex = 0;
+        let quizScore = 0;
+        let quizQuestionCount = 0;
+        const totalQuizQuestions = 15;
+        let currentCorrectAnswer = "";
+
+        function changeView(view) {
+            document.getElementById('learning-view').className = view === 'learning' ? 'block' : 'hidden';
+            document.getElementById('quiz-view').className = view === 'quiz' ? 'block' : 'hidden';
+            document.getElementById('result-view').className = 'hidden';
+            
+            document.getElementById('btn-learning').className = view === 'learning' 
+                ? 'px-6 py-2 rounded-lg font-medium transition bg-indigo-600 text-white shadow-md' 
+                : 'px-6 py-2 rounded-lg font-medium transition bg-white text-indigo-600 border border-indigo-600 hover:bg-indigo-50';
+            
+            document.getElementById('btn-quiz').className = view === 'quiz' 
+                ? 'px-6 py-2 rounded-lg font-medium transition bg-indigo-600 text-white shadow-md' 
+                : 'px-6 py-2 rounded-lg font-medium transition bg-white text-indigo-600 border border-indigo-600 hover:bg-indigo-50';
+
+            if (view === 'quiz') resetQuiz();
+            if (view === 'learning') updateCard();
+        }
+
+        function updateCard() {
+            const card = historyData[currentCardIndex];
+            document.getElementById('card-date').innerText = card.date;
+            document.getElementById('card-event-name').innerText = card.event;
+            document.getElementById('card-back-title').innerText = `${card.date} - ${card.event}`;
+            document.getElementById('card-description').innerText = card.desc;
+            document.getElementById('card-counter').innerText = `${currentCardIndex + 1} / ${historyData.length}`;
+            document.getElementById('flashcard').classList.remove('card-flipped');
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard').classList.toggle('card-flipped');
+        }
+
+        function nextCard() {
+            currentCardIndex = (currentCardIndex + 1) % historyData.length;
+            updateCard();
+        }
+
+        function prevCard() {
+            currentCardIndex = (currentCardIndex - 1 + historyData.length) % historyData.length;
+            updateCard();
+        }
+
+        function shuffleData() {
+            historyData.sort(() => Math.random() - 0.5);
+            currentCardIndex = 0;
+            updateCard();
+        }
+
+        function resetQuiz() {
+            quizScore = 0;
+            quizQuestionCount = 0;
+            document.getElementById('quiz-score').innerText = `Pont: 0`;
+            document.getElementById('result-view').classList.add('hidden');
+            document.getElementById('quiz-view').classList.remove('hidden');
+            generateQuestion();
+        }
+
+        function generateQuestion() {
+            if (quizQuestionCount >= totalQuizQuestions) {
+                showResults();
+                return;
+            }
+
+            quizQuestionCount++;
+            document.getElementById('quiz-progress').innerText = `Kérdés: ${quizQuestionCount}/${totalQuizQuestions}`;
+            document.getElementById('next-quiz-btn').classList.add('hidden');
+            document.getElementById('quiz-feedback').classList.add('hidden');
+
+            const randomIndex = Math.floor(Math.random() * historyData.length);
+            const item = historyData[randomIndex];
+            currentCorrectAnswer = item.date;
+
+            document.getElementById('quiz-question').innerText = item.event;
+            document.getElementById('quiz-desc-hint').innerText = item.desc;
+
+            let options = [item.date];
+            while (options.length < 4) {
+                const randomWrong = historyData[Math.floor(Math.random() * historyData.length)].date;
+                if (!options.includes(randomWrong)) {
+                    options.push(randomWrong);
+                }
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+            
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 transition font-medium text-slate-700 quiz-opt-btn";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, button) {
+            const buttons = document.querySelectorAll('.quiz-opt-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden');
+
+            if (selected === currentCorrectAnswer) {
+                quizScore++;
+                button.classList.replace('border-slate-200', 'border-green-500');
+                button.classList.add('bg-green-50');
+                feedback.innerText = "Helyes! ✅";
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold bg-green-100 text-green-700";
+            } else {
+                button.classList.replace('border-slate-200', 'border-red-500');
+                button.classList.add('bg-red-50');
+                feedback.innerText = `Helytelen. A válasz: ${currentCorrectAnswer} ❌`;
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold bg-red-100 text-red-700";
+                
+                buttons.forEach(btn => {
+                    if (btn.innerText === currentCorrectAnswer) {
+                        btn.classList.replace('border-slate-200', 'border-green-500');
+                    }
+                });
+            }
+
+            document.getElementById('quiz-score').innerText = `Pont: ${quizScore}`;
+            document.getElementById('next-quiz-btn').classList.remove('hidden');
+        }
+
+        function showResults() {
+            document.getElementById('quiz-view').classList.add('hidden');
+            const resultView = document.getElementById('result-view');
+            resultView.classList.remove('hidden');
+            
+            const percent = Math.round((quizScore / totalQuizQuestions) * 100);
+            let evaluation = "";
+            if (percent === 100) evaluation = "Zseniális! Tökéletes tudás.";
+            else if (percent > 80) evaluation = "Nagyszerű! Készen állsz az érettségire.";
+            else if (percent > 60) evaluation = "Alakul, de még van mit ismételni.";
+            else evaluation = "Érdemes még átnézned a kártyákat!";
+
+            document.getElementById('final-score-text').innerHTML = `
+                <div class="text-5xl font-bold text-indigo-600 mb-2">${percent}%</div>
+                <div class="font-medium text-slate-700 mb-4">${quizScore} / ${totalQuizQuestions} helyes válasz</div>
+                <div class="text-lg italic text-slate-500">${evaluation}</div>
+            `;
+        }
+
+        window.onload = () => {
+            updateCard();
+        };
+    </script>
+</body>
+</html>
